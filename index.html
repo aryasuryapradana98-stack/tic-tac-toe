@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe 🎆</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+      overflow: hidden;
+    }
+
+    .game {
+      background: rgba(0,0,0,0.45);
+      padding: 25px 30px 30px;
+      border-radius: 18px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      letter-spacing: 2px;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    .board {
+      margin: 20px auto;
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 12px;
+    }
+
+    .cell {
+      background: rgba(255,255,255,0.9);
+      color: #333;
+      font-size: 3.5rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+      user-select: none;
+    }
+
+    .cell:hover {
+      transform: scale(1.05);
+      background: #fff;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 12px 25px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ffdd00, #ff9f00);
+      color: #333;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    /* Fireworks */
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="fireworks"></canvas>
+
+  <div class="game">
+    <h1>TIC TAC TOE</h1>
+    <div class="status" id="status">Giliran: X</div>
+    <div class="board" id="board"></div>
+    <button onclick="resetGame()">Reset Game</button>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let board = Array(9).fill('');
+    let currentPlayer = 'X';
+    let gameActive = true;
+    let fireworksActive = false;
+
+    const winCombos = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function createBoard() {
+      boardEl.innerHTML = '';
+      board.forEach((val, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.textContent = val;
+        cell.onclick = () => handleClick(i);
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function handleClick(i) {
+      if (!gameActive || board[i]) return;
+      board[i] = currentPlayer;
+      createBoard();
+      checkWinner();
+    }
+
+    function checkWinner() {
+      for (let c of winCombos) {
+        const [a,b,d] = c;
+        if (board[a] && board[a] === board[b] && board[a] === board[d]) {
+          statusEl.textContent = `🎉 ${board[a]} MENANG! 🎉`;
+          gameActive = false;
+          startFireworks();
+          setTimeout(() => {
+            resetGame();
+          }, 2500);
+          return;
+        }
+      }
+
+      if (!board.includes('')) {
+        statusEl.textContent = '🤝 HASIL SERI';
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      statusEl.textContent = `Giliran: ${currentPlayer}`;
+    }
+
+    function resetGame() {
+      board = Array(9).fill('');
+      currentPlayer = 'X';
+      gameActive = true;
+      fireworksActive = false;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      statusEl.textContent = 'Giliran: X';
+      createBoard();
+    }
+
+    /* Fireworks Animation */
+    let particles = [];
+
+    function startFireworks() {
+      fireworksActive = true;
+      for (let i = 0; i < 120; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          r: Math.random() * 3 + 1,
+          dx: (Math.random() - 0.5) * 8,
+          dy: (Math.random() - 0.5) * 8,
+          life: 100,
+          color: `hsl(${Math.random()*360},100%,60%)`
+        });
+      }
+      animateFireworks();
+    }
+
+    function animateFireworks() {
+      if (!fireworksActive) return;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+
+      particles.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+
+        p.x += p.dx;
+        p.y += p.dy;
+        p.life--;
+
+        if (p.life <= 0) particles.splice(i,1);
+      });
+
+      if (particles.length > 0) requestAnimationFrame(animateFireworks);
+    }
+
+    createBoard();
+
+    window.onresize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+  </script>
+
+</body>
+</html>
